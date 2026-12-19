@@ -642,6 +642,7 @@ budgets = [
 st.sidebar.title("🌿 COSMETIC LAB")
 
 
+
 menu = st.sidebar.radio(
     "메뉴 선택",
     [
@@ -649,12 +650,11 @@ menu = st.sidebar.radio(
         "맞춤형 화장품 찾기",
         "실제 화장품 검색",
         "화장품 분석",
-        "성분 검색",
         "개인별 주의 성분",
-        "환경 영향 분석",
         "관심 제품"
     ]
 )
+
 
 st.sidebar.divider()
 
