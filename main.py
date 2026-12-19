@@ -1,6 +1,6 @@
 
-import random
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(
     page_title="CHEMISTRY FACTORY",
@@ -8,672 +8,1382 @@ st.set_page_config(
     layout="wide"
 )
 
-# =====================================
-# 1. 성분 학습 데이터
-# =====================================
-
-CARDS = {
-    "글리세린": "물을 끌어당기는 성질과 보습제의 역할",
-    "히알루론산": "물과 결합하는 고분자와 수분 유지",
-    "정제수": "수용성 물질을 녹이는 용매의 역할",
-    "산화아연": "무기 자외선 차단 성분의 역할",
-    "이산화티타늄": "백색 안료 및 무기 자외선 차단 성분",
-    "산화철": "색을 표현하는 무기 안료",
-    "유화제": "물과 기름이 섞인 상태를 안정화하는 역할",
-    "분산제": "입자가 고르게 분산되도록 돕는 역할",
-    "보존제": "미생물에 의한 제품 오염을 억제하는 역할",
-    "점증제": "제품 점도와 질감을 조절하는 역할",
-    "피막형성제": "표면에 막을 형성하는 고분자 등의 역할",
-    "왁스": "고체 또는 반고체 제형과 관련된 물질",
-    "식용 색소": "식품에 색을 부여하는 물질의 예",
-    "탄산칼슘": "석회석의 주요 성분과 무기물의 예",
-    "염화나트륨": "소금의 주요 성분과 이온 결합의 예"
-}
-
-# =====================================
-# 2. 제품별 학습 미션
-# =====================================
-
-PRODUCTS = {
-    "앰플": (
-        "🧴",
-        "수분 유지와 용매",
-        ["글리세린", "히알루론산", "정제수"]
-    ),
-
-    "선크림": (
-        "☀️",
-        "무기 차단 성분과 피막",
-        ["산화아연", "이산화티타늄", "피막형성제"]
-    ),
-
-    "파운데이션 / 쿠션": (
-        "💄",
-        "안료와 입자의 분산",
-        ["산화철", "이산화티타늄", "분산제"]
-    ),
-
-    "토너": (
-        "💧",
-        "용매, 보습, 보존",
-        ["정제수", "글리세린", "보존제"]
-    ),
-
-    "크림": (
-        "🫙",
-        "유화 현상과 제형",
-        ["유화제", "점증제", "글리세린"]
-    ),
-
-    "립밤": (
-        "💄",
-        "고체 제형과 표면 보호막",
-        ["왁스", "피막형성제", "점증제"]
-    )
-}
-
-# =====================================
-# 3. 제조 공정 학습 및 퀴즈
-# =====================================
-
-STAGES = [
-
-    (
-        "🧪",
-        "원료 확인",
-        "원료의 이름과 역할을 확인하는 단계입니다.",
-        "원료를 알아볼 때 가장 중요한 것은?",
-        [
-            "성분명과 역할 확인",
-            "용기의 색깔만 확인",
-            "향만으로 판단"
-        ],
-        0,
-        "성분명과 역할을 함께 이해하는 것이 중요합니다."
-    ),
-
-    (
-        "⚗️",
-        "배합 원리 탐구",
-        "혼합물과 제형에 적용되는 화학 개념을 학습합니다.",
-        "물과 기름의 혼합 상태를 안정화하는 역할은?",
-        [
-            "색소",
-            "유화제",
-            "향료"
-        ],
-        1,
-        "유화제는 잘 섞이지 않는 물과 기름의 혼합 상태를 "
-        "안정화하는 데 사용됩니다."
-    ),
-
-    (
-        "🔬",
-        "안정성 확인",
-        "제품의 물리적 상태와 품질을 평가하는 원리를 배웁니다.",
-        "제품이 균일해 보인다는 사실만으로 안전성을 확정할 수 있을까요?",
-        [
-            "항상 가능하다",
-            "색이 예쁘면 가능하다",
-            "확정할 수 없다"
-        ],
-        2,
-        "제품의 안전성과 품질은 적절한 시험 및 검증이 필요합니다."
-    ),
-
-    (
-        "📦",
-        "품질 검사 및 표시",
-        "소비자가 제품 정보를 이해하는 방법을 학습합니다.",
-        "화장품의 성분 정보를 확인하려면 무엇을 봐야 할까요?",
-        [
-            "전성분 표시",
-            "광고 모델",
-            "포장 디자인만"
-        ],
-        0,
-        "전성분 표시는 제품에 포함된 성분을 확인하는 데 도움이 됩니다."
-    )
-]
-
-# =====================================
-# 4. 게임 상태 관리
-# =====================================
-
-def new_game():
-
-    st.session_state.factory = {
-        "page": "home",
-        "product": None,
-        "choices": [],
-        "selected": [],
-        "ingredient_score": 0,
-        "stage": 0,
-        "answers": {},
-        "checked": False
-    }
-
-
-if "factory" not in st.session_state:
-
-    new_game()
-
-
-g = st.session_state.factory
-
-
-def start(name):
-
-    new_game()
-
-    game = st.session_state.factory
-
-    game["product"] = name
-
-    correct = PRODUCTS[name][2]
-
-    others = [
-        x for x in CARDS
-        if x not in correct
-    ]
-
-    # 정답 카드와 다른 카드 무작위 배치
-
-    game["choices"] = random.sample(
-        correct + random.sample(others, 3),
-        6
-    )
-
-    game["page"] = "ingredients"
-
-    st.rerun()
-
-# =====================================
-# 5. 트럭 이동 애니메이션
-# =====================================
-
-def track(stage):
-
-    completed = min(stage, 4)
-
-    left = completed * 25
-
-    old = max(0, completed - 1) * 25
-
-    st.markdown(f"""
-    <style>
-
-    @keyframes factory-drive {{
-
-        from {{
-            left: {old}%;
-        }}
-
-        to {{
-            left: {left}%;
-        }}
-
-    }}
-
-    .factory-road {{
-        height: 78px;
-        position: relative;
-        margin: 16px 35px 8px;
-        border-bottom: 4px dashed #8595a4;
-    }}
-
-    .factory-truck {{
-        position: absolute;
-        left: {left}%;
-        bottom: 7px;
-        font-size: 40px;
-        transform: translateX(-50%) scaleX(-1);
-        animation: factory-drive 0.8s ease-out;
-    }}
-
-    </style>
-
-    <div class="factory-road">
-
-        <div class="factory-truck">
-            🚚
-        </div>
-
-    </div>
-
-    """, unsafe_allow_html=True)
-
-    cols = st.columns(5)
-
-    labels = [
-        "원료",
-        "배합 원리",
-        "안정성",
-        "품질 검사",
-        "완성"
-    ]
-
-    for i, label in enumerate(labels):
-
-        with cols[i]:
-
-            if i < completed:
-
-                st.success("✓ " + label)
-
-            elif i == completed:
-
-                st.info("📍 " + label)
-
-            else:
-
-                st.caption(label)
-
-# =====================================
-# 6. 공통 화면
-# =====================================
-
 st.title("🧪 CHEMISTRY FACTORY")
 
 st.caption(
-    "화학 개념을 탐구하는 가상 화장품 연구소"
+    "나만의 가상 화장품을 디자인하는 "
+    "인터랙티브 연구소"
 )
 
-st.sidebar.title("🏭 연구소")
-
-if st.sidebar.button("처음으로 돌아가기"):
-
-    new_game()
-
-    st.rerun()
-
-st.sidebar.info(
-    "교육용 시뮬레이션이며 "
-    "실제 화장품 제조법이 아닙니다."
-)
-
-st.divider()
-
-# =====================================
-# 7. 첫 번째 화면: 제품 선택
-# =====================================
-
-if g["page"] == "home":
-
-    st.header("어떤 제품을 연구할까요?")
-
-    st.write(
-        "제품을 선택하고 성분 역할과 "
-        "제조 공정에 관한 미션에 도전해 보세요."
-    )
-
-    product_names = list(PRODUCTS.keys())
-
-    for i in range(0, len(PRODUCTS), 3):
-
-        cols = st.columns(3)
-
-        for col, name in zip(
-            cols,
-            product_names[i:i+3]
-        ):
-
-            with col:
-
-                with st.container(border=True):
-
-                    emoji, topic, correct = PRODUCTS[name]
-
-                    st.title(emoji)
-
-                    st.subheader(name)
-
-                    st.caption(topic)
-
-                    if st.button(
-                        "연구 시작",
-                        key="start_" + name,
-                        use_container_width=True
-                    ):
-
-                        start(name)
-
-# =====================================
-# 8. 두 번째 화면: 성분 선택 게임
-# =====================================
-
-elif g["page"] == "ingredients":
-
-    name = g["product"]
-
-    emoji, topic, correct = PRODUCTS[name]
-
-    st.header(
-        f"{emoji} {name} 연구 미션"
-    )
-
-    st.write(
-        f"**학습 주제: {topic}**"
-    )
-
-    st.info(
-        "학습 주제와 가장 관련 있는 카드 3개를 "
-        "선택하세요. 실제 화장품 배합표는 아닙니다."
-    )
-
-    for i in range(0, 6, 3):
-
-        cols = st.columns(3)
-
-        for col, card in zip(
-            cols,
-            g["choices"][i:i+3]
-        ):
-
-            with col:
-
-                with st.container(border=True):
-
-                    selected = card in g["selected"]
-
-                    if g["checked"]:
-
-                        if card in correct:
-
-                            st.success(
-                                "정답 카드 · " + card
-                            )
-
-                        elif selected:
-
-                            st.error(
-                                "이번 주제와 다른 카드 · "
-                                + card
-                            )
-
-                        else:
-
-                            st.caption(card)
-
-                        st.write(CARDS[card])
-
-                    else:
-
-                        st.write("🧪 " + card)
-
-                        st.caption(CARDS[card])
-
-                        label = (
-                            "✅ 선택됨"
-                            if selected
-                            else "선택하기"
-                        )
-
-                        if st.button(
-                            label,
-                            key="card_" + card,
-                            use_container_width=True
-                        ):
-
-                            if selected:
-
-                                g["selected"].remove(card)
-
-                            elif len(g["selected"]) < 3:
-
-                                g["selected"].append(card)
-
-                            st.rerun()
-
-    st.divider()
-
-    st.subheader("성분 카드 선택 현황")
-
-    st.progress(
-        len(g["selected"]) / 3
-    )
-
-    st.write(
-        "선택한 카드:",
-        ", ".join(g["selected"])
-        or "없음"
-    )
-
-    if not g["checked"]:
-
-        if st.button(
-            "정답 확인",
-            disabled=len(g["selected"]) != 3,
-            use_container_width=True
-        ):
-
-            g["ingredient_score"] = sum(
-                (x in correct)
-                == (x in g["selected"])
-                for x in g["choices"]
-            )
-
-            g["checked"] = True
-
-            st.rerun()
-
-    else:
-
-        st.metric(
-            "카드 분류 점수",
-            f'{g["ingredient_score"]}/6'
-        )
-
-        st.caption(
-            "정답 카드 선택과 다른 카드 제외를 "
-            "각각 1점으로 계산합니다."
-        )
-
-        if st.button(
-            "🚚 공정 탐구 시작",
-            use_container_width=True
-        ):
-
-            g["page"] = "process"
-
-            st.rerun()
-
-# =====================================
-# 9. 세 번째 화면: 제조 공정 탐구
-# =====================================
-
-elif g["page"] == "process":
-
-    stage = g["stage"]
-
-    st.header("🏭 제조 공정 탐구")
-
-    st.caption(
-        "제품: " + g["product"]
-    )
-
-    track(stage)
-
-    st.progress(stage / 4)
-
-    st.write(
-        f"공정 진행률: {stage} / 4"
-    )
-
-    if stage < 4:
-
-        (
-            icon,
-            name,
-            desc,
-            question,
-            choices,
-            answer,
-            explanation
-        ) = STAGES[stage]
-
-        st.divider()
-
-        st.title(icon)
-
-        st.subheader(
-            f"{stage + 1}. {name}"
-        )
-
-        st.write(desc)
-
-        st.subheader("🧠 화학 미션")
-
-        if stage not in g["answers"]:
-
-            picked = st.radio(
-                question,
-                choices,
-                index=None,
-                key=f"quiz_{stage}_{g['product']}"
-            )
-
-            if st.button(
-                "정답 제출",
-                disabled=picked is None,
-                use_container_width=True
-            ):
-
-                g["answers"][stage] = choices.index(
-                    picked
-                )
-
-                st.rerun()
-
-        else:
-
-            if g["answers"][stage] == answer:
-
-                st.success(
-                    "🎉 정답! " + explanation
-                )
-
-            else:
-
-                st.warning(
-                    "정답: "
-                    + choices[answer]
-                    + " — "
-                    + explanation
-                )
-
-            if st.button(
-                "🚚 다음 공정으로 이동",
-                use_container_width=True
-            ):
-
-                g["stage"] += 1
-
-                if g["stage"] == 4:
-
-                    g["page"] = "result"
-
-                st.rerun()
-
-# =====================================
-# 10. 네 번째 화면: 최종 결과
-# =====================================
-
-elif g["page"] == "result":
-
-    st.balloons()
-
-    st.header("🎉 연구 완료!")
-
-    track(4)
-
-    emoji, topic, correct = PRODUCTS[
-        g["product"]
+components.html(r"""
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #eef2f6;
+    color: #203344;
+    font-family: system-ui, sans-serif;
+}
+
+.app {
+    max-width: 1100px;
+    margin: auto;
+    padding: 16px;
+    display: grid;
+    gap: 14px;
+}
+
+.panel {
+    background: white;
+    border: 1px solid #dce5ec;
+    border-radius: 16px;
+    padding: 18px;
+}
+
+h2 {
+    font-size: 19px;
+    margin: 0 0 12px;
+}
+
+p {
+    margin: 6px 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #536675;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid #c9d9e2;
+    border-radius: 12px;
+    padding: 12px;
+    color: #203344;
+    background: white;
+    font-weight: 650;
+}
+
+button:hover:not(:disabled) {
+    background: #e4f5f3;
+}
+
+button:disabled {
+    opacity: .43;
+    cursor: not-allowed;
+}
+
+.primary {
+    background: #087e83;
+    color: white;
+    border: none;
+}
+
+.primary:hover:not(:disabled) {
+    background: #076368;
+}
+
+.active {
+    outline: 2px solid #0a969b;
+    background: #e8faf9;
+}
+
+.products {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+}
+
+.products button {
+    display: grid;
+    gap: 3px;
+    justify-items: center;
+    font-size: 13px;
+}
+
+.producticon {
+    font-size: 29px;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: 1fr 1.55fr;
+    gap: 14px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.card {
+    text-align: left;
+    font-size: 13px;
+    min-height: 74px;
+    display: grid;
+    gap: 5px;
+}
+
+.card small {
+    font-weight: 400;
+    color: #526779;
+    font-size: 11px;
+}
+
+.dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+    background: var(--c);
+}
+
+/* 가상 공장 */
+
+.factory {
+    background: linear-gradient(
+        180deg,
+        #263b4c,
+        #132331
+    );
+
+    color: #e9f8fb;
+    border-radius: 14px;
+    padding: 14px;
+    overflow: hidden;
+}
+
+.factory h2 {
+    color: #f3fbfc;
+}
+
+.factory p {
+    color: #bbd3dc;
+}
+
+.stations {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin: 8px 0 12px;
+}
+
+.station {
+    font-size: 11px;
+    padding: 9px 4px;
+    border: 1px solid #4a6474;
+    border-radius: 8px;
+    text-align: center;
+    color: #adc1c9;
+}
+
+.station.on {
+    background: #087e83;
+    color: white;
+    border-color: #6ee1d4;
+}
+
+.station.done {
+    background: #315e62;
+    color: white;
+}
+
+.stage {
+    height: 230px;
+    position: relative;
+    overflow: hidden;
+
+    background: repeating-linear-gradient(
+        90deg,
+        transparent 0 49px,
+        #ffffff08 50px 51px
+    );
+
+    border: 1px solid #4a6474;
+    border-radius: 12px;
+}
+
+.road {
+    position: absolute;
+    height: 45px;
+    bottom: 13px;
+    left: 5%;
+    right: 5%;
+    border-top: 2px solid #607d8b;
+    border-bottom: 2px solid #607d8b;
+
+    background: repeating-linear-gradient(
+        90deg,
+        #344b5c 0 23px,
+        #253848 24px 26px
+    );
+}
+
+/* 운송 트럭 */
+
+.truck {
+    position: absolute;
+    left: 8%;
+    bottom: 33px;
+    font-size: 44px;
+    transform: scaleX(-1);
+    z-index: 4;
+}
+
+/* 제조기 */
+
+.machine {
+    position: absolute;
+    left: 42%;
+    top: 25px;
+    width: 115px;
+    height: 145px;
+    transform: translateX(-50%);
+
+    background: linear-gradient(
+        145deg,
+        #637d8b,
+        #283e4e
+    );
+
+    border: 3px solid #829aa6;
+    border-radius: 18px;
+    box-shadow: 0 10px 25px #0004;
+}
+
+.lamp {
+    height: 10px;
+    width: 10px;
+    border-radius: 50%;
+    background: #74ddc9;
+    margin: 9px auto;
+    box-shadow: 0 0 12px #4effd7;
+}
+
+.window {
+    width: 82px;
+    height: 87px;
+    position: relative;
+    overflow: hidden;
+    margin: auto;
+    background: #132c39;
+    border: 3px solid #a6c6cb;
+    border-radius: 12px;
+}
+
+.swirl {
+    position: absolute;
+    inset: 15px;
+    border: 8px solid #66d4c2;
+    border-top-color: #f2c77e;
+    border-right-color: #b7a3ed;
+    border-radius: 50%;
+    opacity: .65;
+}
+
+.particles {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    grid-template-columns: repeat(3, 12px);
+    gap: 6px;
+}
+
+.particles i {
+    display: block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--c);
+}
+
+.nozzle {
+    height: 12px;
+    width: 30px;
+    background: #afc5ce;
+    border-radius: 0 0 5px 5px;
+    margin: 3px auto;
+}
+
+/* 제품 포장 */
+
+.pack {
+    position: absolute;
+    left: 78%;
+    top: 66px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 3px;
+    opacity: .35;
+}
+
+.package {
+    width: 58px;
+    height: 95px;
+
+    background:
+        linear-gradient(
+            90deg,
+            #ffffff8a,
+            transparent 36%,
+            #00000022
+        ),
+        var(--pack, #69b4a8);
+
+    border: 2px solid #f4f9f9;
+    border-radius: 12px 12px 16px 16px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 15px #0002;
+}
+
+.package:before {
+    content: "";
+    position: absolute;
+    top: -16px;
+    background: #e2e9ed;
+    width: 37px;
+    height: 17px;
+    border-radius: 6px 6px 2px 2px;
+    border: 1px solid #a6b2bb;
+}
+
+.package.tube {
+    width: 65px;
+    height: 100px;
+    border-radius: 9px 9px 24px 24px;
+    clip-path: polygon(
+        0 0,
+        100% 0,
+        84% 100%,
+        16% 100%
+    );
+}
+
+.package.tube:before {
+    display: none;
+}
+
+.package.jar {
+    height: 58px;
+    width: 79px;
+    border-radius: 12px 12px 16px 16px;
+}
+
+.package.jar:before {
+    top: -13px;
+    width: 79px;
+    height: 15px;
+}
+
+.package.compact {
+    height: 37px;
+    width: 85px;
+    border-radius: 50% 50% 22% 22%;
+}
+
+.package.compact:before {
+    display: none;
+}
+
+.package.stick {
+    width: 40px;
+    height: 93px;
+    border-radius: 9px;
+}
+
+.label {
+    color: #18434b;
+    background: #ffffffd9;
+    font-size: 8px;
+    width: 85%;
+    min-height: 32px;
+    border-radius: 3px;
+    padding: 4px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+#drop {
+    border: 2px dashed #8ac5c6;
+    border-radius: 12px;
+    background: #f1fafa;
+    min-height: 76px;
+    padding: 12px;
+    margin: 10px 0;
+    color: #23545a;
+    font-size: 13px;
+}
+
+#drop.over {
+    background: #bce9e6;
+}
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 5px;
+}
+
+.tag {
+    padding: 5px 9px;
+    background: #d6efed;
+    border-radius: 100px;
+    color: #245559;
+    font-size: 12px;
+}
+
+.controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+}
+
+.controls button {
+    flex: 1;
+    min-width: 115px;
+}
+
+.design {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+input[type=text] {
+    width: 100%;
+    border-radius: 9px;
+    border: 1px solid #cbd9e2;
+    padding: 10px;
+    margin: 6px 0;
+    font: inherit;
+}
+
+.colors {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.swatch {
+    border: 2px solid white;
+    outline: 1px solid #c5d6da;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--c);
+}
+
+.swatch.chosen {
+    outline: 3px solid #087e83;
+}
+
+.final {
+    display: none;
+    text-align: center;
+    background: #e6f5f2;
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 12px;
+    color: #18434b;
+}
+
+.final .package {
+    margin: 30px auto 14px;
+    transform: scale(1.2);
+}
+
+.note {
+    font-size: 12px;
+    color: #5b6e7d;
+}
+
+/* ==================================
+   움직이는 애니메이션
+   ================================== */
+
+@keyframes drive {
+    0% {left: 8%;}
+    100% {left: 36%;}
+}
+
+@keyframes rotate {
+    to {transform: rotate(360deg);}
+}
+
+@keyframes bounce {
+    0%, 100% {
+        transform: translateY(8px);
+    }
+
+    50% {
+        transform: translateY(-9px);
+    }
+}
+
+@keyframes arrive {
+    0% {
+        left: 42%;
+        opacity: 0;
+    }
+
+    25% {
+        opacity: 1;
+    }
+
+    100% {
+        left: 78%;
+        opacity: 1;
+    }
+}
+
+@keyframes pulse {
+    50% {
+        box-shadow: 0 0 20px #64f7d7;
+    }
+}
+
+@keyframes pop {
+    0% {
+        transform: scale(.7);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.stage.transport .truck {
+    animation: drive 1.7s ease-in-out forwards;
+}
+
+.stage.mixing .truck,
+.stage.packing .truck,
+.stage.packed .truck,
+.stage.transported .truck {
+    left: 36%;
+}
+
+.stage.mixing .swirl {
+    animation: rotate .45s linear infinite;
+}
+
+.stage.mixing .particles i {
+    animation: bounce .5s ease-in-out infinite;
+    animation-delay: calc(var(--i) * .1s);
+}
+
+.stage.mixing .lamp {
+    animation: pulse .5s infinite;
+}
+
+.stage.packing .pack {
+    animation: arrive 1.8s ease-in-out forwards;
+}
+
+.stage.packed .pack {
+    opacity: 1;
+}
+
+.final.visible {
+    display: block;
+    animation: pop .6s ease-out;
+}
+
+@media(max-width:760px) {
+
+    .products {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .columns,
+    .design {
+        grid-template-columns: 1fr;
+    }
+
+    .app {
+        padding: 8px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    * {
+        animation-duration: .01ms !important;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <section class="panel">
+
+        <h2>1. 화장품 선택</h2>
+
+        <div class="products" id="products"></div>
+
+    </section>
+
+    <div class="columns">
+
+        <section class="panel">
+
+            <h2>2. 원료 역할 카드</h2>
+
+            <p>
+                카드를 클릭하거나
+                가상 투입 칸으로 드래그하세요.
+            </p>
+
+            <div class="cards" id="cards"></div>
+
+            <div id="drop">
+
+                🧪 가상 원료 투입 칸
+
+                <div class="tags" id="tags"></div>
+
+            </div>
+
+            <p id="detail">
+                카드를 선택하면 화학적 역할을
+                확인할 수 있습니다.
+            </p>
+
+            <button id="clear">
+                선택 초기화
+            </button>
+
+        </section>
+
+        <section class="panel">
+
+            <div class="factory">
+
+                <h2>3. 가상 제조 라인</h2>
+
+                <div class="stations" id="stations">
+
+                    <div class="station">
+                        원료 보관
+                    </div>
+
+                    <div class="station">
+                        운송
+                    </div>
+
+                    <div class="station">
+                        혼합 모션
+                    </div>
+
+                    <div class="station">
+                        포장
+                    </div>
+
+                </div>
+
+                <div class="stage" id="stage">
+
+                    <div class="road"></div>
+
+                    <div class="truck">🚚</div>
+
+                    <div class="machine">
+
+                        <div class="lamp"></div>
+
+                        <div class="window">
+
+                            <div class="swirl"></div>
+
+                            <div
+                                class="particles"
+                                id="particles">
+                            </div>
+
+                        </div>
+
+                        <div class="nozzle"></div>
+
+                    </div>
+
+                    <div class="pack">
+
+                        <div
+                            class="package bottle"
+                            id="linePack">
+
+                            <div
+                                class="label"
+                                id="lineLabel">
+                                LAB
+                            </div>
+
+                        </div>
+
+                        <p>가상 제품</p>
+
+                    </div>
+
+                </div>
+
+                <p id="status" role="status">
+                    원료 역할 카드를 선택하고
+                    운송을 시작하세요.
+                </p>
+
+            </div>
+
+            <div class="controls">
+
+                <button
+                    class="primary"
+                    id="transport"
+                    disabled>
+                    🚚 운송 시작
+                </button>
+
+                <button
+                    class="primary"
+                    id="mix"
+                    disabled>
+                    ⚙️ 혼합 모션
+                </button>
+
+                <button
+                    class="primary"
+                    id="pack"
+                    disabled>
+                    📦 제품 포장
+                </button>
+
+            </div>
+
+            <p class="note">
+                실제 제조법이 아닌 시각적 학습
+                시뮬레이션입니다.
+                카드 선택은 배합표나 품질 판정을
+                의미하지 않습니다.
+            </p>
+
+        </section>
+
+    </div>
+
+    <section class="panel">
+
+        <h2>4. 나만의 패키지 디자인</h2>
+
+        <div class="design">
+
+            <div>
+
+                <label for="brand">
+                    제품 이름
+                </label>
+
+                <input
+                    type="text"
+                    id="brand"
+                    maxlength="18"
+                    value="MY CHEM LAB">
+
+            </div>
+
+            <div>
+
+                <p>용기 색상</p>
+
+                <div class="colors" id="colors"></div>
+
+            </div>
+
+        </div>
+
+        <div class="controls">
+
+            <button
+                class="primary"
+                id="finish"
+                disabled>
+                ✨ 나만의 제품 완성
+            </button>
+
+            <button id="reset">
+                새 제품 만들기
+            </button>
+
+        </div>
+
+        <div class="final" id="final">
+
+            <h2>🎉 제품 디자인 완성!</h2>
+
+            <div
+                class="package bottle"
+                id="finalPack">
+
+                <div
+                    class="label"
+                    id="finalLabel">
+                </div>
+
+            </div>
+
+            <strong id="finalName"></strong>
+
+            <p id="finalCards"></p>
+
+            <p class="note">
+                가상 디자인 결과물이며
+                실제 사용 가능한 제품이 아닙니다.
+            </p>
+
+        </div>
+
+    </section>
+
+</div>
+
+<script>
+
+// ====================================
+// 제품 및 성분 데이터
+// ====================================
+
+const products = [
+
+    ["앰플", "🧴", "bottle"],
+
+    ["선크림", "☀️", "tube"],
+
+    ["쿠션", "💄", "compact"],
+
+    ["토너", "💧", "bottle"],
+
+    ["크림", "🫙", "jar"],
+
+    ["립밤", "💄", "stick"]
+
+];
+
+const cards = [
+
+    [
+        "글리세린",
+        "수분과 상호작용하는 보습제",
+        "#6adac6"
+    ],
+
+    [
+        "정제수",
+        "수용성 물질의 용매",
+        "#73b9ef"
+    ],
+
+    [
+        "히알루론산",
+        "물과 결합하는 고분자",
+        "#b4a1ec"
+    ],
+
+    [
+        "산화철",
+        "색을 표현하는 안료",
+        "#d58b6d"
+    ],
+
+    [
+        "유화제",
+        "물과 기름의 혼합 상태 안정화",
+        "#f0c46e"
+    ],
+
+    [
+        "점증제",
+        "점도와 질감 조절",
+        "#9abc81"
+    ],
+
+    [
+        "분산제",
+        "입자를 고르게 분산",
+        "#c8a0ac"
+    ],
+
+    [
+        "피막형성제",
+        "표면에 막을 형성",
+        "#88aece"
     ]
 
-    st.title(emoji)
+];
 
-    st.subheader(
-        g["product"] + " 연구 인증서"
-    )
+const palette = [
+    "#69b4a8",
+    "#b8a3d9",
+    "#e8b1ad",
+    "#edc77e",
+    "#91bde1",
+    "#a8b6bc"
+];
 
-    quiz_score = sum(
-        g["answers"].get(i) == row[5]
-        for i, row in enumerate(STAGES)
-    )
+// ====================================
+// 게임 상태
+// ====================================
 
-    total = (
-        g["ingredient_score"] + quiz_score
-    ) * 10
+const $ = id => document.getElementById(id);
 
-    col1, col2, col3 = st.columns(3)
+let chosen = 0;
 
-    col1.metric(
-        "성분 분류",
-        f'{g["ingredient_score"]}/6'
-    )
+let selected = [];
 
-    col2.metric(
-        "공정 퀴즈",
-        f"{quiz_score}/4"
-    )
+let phase = 0;
 
-    col3.metric(
-        "총점",
-        f"{total}/100"
-    )
+let busy = false;
 
-    st.progress(total / 100)
+let color = palette[0];
 
-    st.divider()
+let timer = null;
 
-    st.subheader("📋 연구 학습 결과")
+// ====================================
+// 화면 렌더링
+// ====================================
 
-    st.write(
-        "**학습한 화학 개념:**",
-        topic
-    )
+function draw() {
 
-    st.write(
-        "**정답 카드:**",
-        ", ".join(correct)
-    )
+    $("products").innerHTML = products.map(
 
-    if total == 100:
+        (p,i) =>
+            '<button data-product="'+ i +
+            '" class="'+ (i === chosen ? 'active' : '') +
+            '" '+ (busy ? 'disabled' : '') +
+            '><span class="producticon">' +
+            p[1] +
+            '</span>' +
+            p[0] +
+            '</button>'
 
-        st.success(
-            "🏆 모든 미션을 정확하게 수행했습니다!"
-        )
+    ).join("");
 
-    else:
+    $("cards").innerHTML = cards.map(
 
-        st.info(
-            "놓친 개념을 복습하고 "
-            "다른 제품 연구에도 도전해 보세요."
-        )
+        (c,i) =>
+            '<button class="card '+
+            (selected.includes(i) ? 'active' : '') +
+            '" data-card="'+ i +
+            '" draggable="'+ (!busy && phase === 0) +
+            '" '+ (busy || phase !== 0 ? 'disabled' : '') +
+            '><span><i class="dot" style="--c:'+
+            c[2] +
+            '"></i>'+
+            c[0]+
+            '</span><small>'+
+            c[1]+
+            '</small></button>'
 
-    st.caption(
-        "점수는 학습 미션 결과이며 "
-        "실제 제품의 품질이나 안전성을 "
-        "나타내지 않습니다."
-    )
+    ).join("");
 
-    if st.button(
-        "다른 제품 연구하기",
-        use_container_width=True
-    ):
+    $("tags").innerHTML = selected.map(
 
-        new_game()
+        i => '<span class="tag">'+
+             cards[i][0]+
+             '</span>'
 
-        st.rerun()
+    ).join("");
 
-# =====================================
-# 11. 하단 정보
-# =====================================
+    $("particles").innerHTML = selected.map(
 
-st.divider()
+        (x,i) => '<i style="--c:'+
+                 cards[x][2]+
+                 ';--i:'+i+'"></i>'
 
-st.caption(
-    "CHEMISTRY FACTORY | "
-    "성분의 화학적 역할과 품질 검토 원리 학습"
-)
+    ).join("");
+
+    $("colors").innerHTML = palette.map(
+
+        c => '<button class="swatch '+
+             (color === c ? 'chosen' : '')+
+             '" style="--c:'+c+
+             ';background:'+c+
+             '" data-color="'+c+
+             '" aria-label="용기 색상 '+c+
+             '"></button>'
+
+    ).join("");
+
+    document.querySelectorAll(".station").forEach(
+
+        (x,i) => {
+            x.className =
+                "station " +
+                (
+                    i < phase
+                    ? "done"
+                    : i === phase
+                    ? "on"
+                    : ""
+                );
+        }
+
+    );
+
+    $("transport").disabled =
+        busy || phase !== 0 || !selected.length;
+
+    $("mix").disabled =
+        busy || phase !== 1;
+
+    $("pack").disabled =
+        busy || phase !== 2;
+
+    $("finish").disabled =
+        busy || phase !== 3;
+
+    $("clear").disabled =
+        busy || phase !== 0;
+
+    updatePackage();
+
+}
+
+// ====================================
+// 패키지 디자인
+// ====================================
+
+function updatePackage() {
+
+    for (
+        const id of ["linePack", "finalPack"]
+    ) {
+
+        $(id).className =
+            "package " + products[chosen][2];
+
+        $(id).style.setProperty(
+            "--pack",
+            color
+        );
+
+    }
+
+    const name =
+        $("brand").value.trim()
+        || "MY CHEM LAB";
+
+    $("lineLabel").textContent = name;
+
+    $("finalLabel").textContent = name;
+
+    $("finalName").textContent =
+        name + " · " + products[chosen][0];
+
+}
+
+// ====================================
+// 성분 카드 선택
+// ====================================
+
+function add(i) {
+
+    if (
+        busy ||
+        phase !== 0 ||
+        !cards[i]
+    ) return;
+
+    if (selected.includes(i)) {
+
+        selected = selected.filter(x => x !== i);
+
+    } else {
+
+        selected.push(i);
+
+    }
+
+    $("detail").textContent =
+        cards[i][0] +
+        ": " +
+        cards[i][1];
+
+    draw();
+
+}
+
+// ====================================
+// 초기화 기능
+// ====================================
+
+function restart() {
+
+    clearTimeout(timer);
+
+    busy = false;
+
+    phase = 0;
+
+    selected = [];
+
+    $("stage").className = "stage";
+
+    $("final").className = "final";
+
+    $("status").textContent =
+        "원료 역할 카드를 선택하고 운송을 시작하세요.";
+
+    $("detail").textContent =
+        "카드를 선택하면 화학적 역할을 확인할 수 있습니다.";
+
+    draw();
+
+}
+
+// ====================================
+// 애니메이션 실행
+// ====================================
+
+function run(animation, next, message, done) {
+
+    if (busy) return;
+
+    busy = true;
+
+    $("stage").className =
+        "stage " + animation;
+
+    $("status").textContent = message;
+
+    draw();
+
+    timer = setTimeout(() => {
+
+        busy = false;
+
+        phase = next;
+
+        if (next === 3) {
+
+            $("stage").className =
+                "stage packed";
+
+        } else {
+
+            $("stage").className =
+                "stage transported";
+
+        }
+
+        $("status").textContent = done;
+
+        draw();
+
+    }, 1850);
+
+}
+
+// ====================================
+// 제품 선택 이벤트
+// ====================================
+
+$("products").addEventListener("click", e => {
+
+    const b = e.target.closest("[data-product]");
+
+    if (!b || busy) return;
+
+    chosen = Number(b.dataset.product);
+
+    restart();
+
+});
+
+// ====================================
+// 성분 선택 및 드래그 앤 드롭
+// ====================================
+
+$("cards").addEventListener("click", e => {
+
+    const b = e.target.closest("[data-card]");
+
+    if (b) {
+
+        add(Number(b.dataset.card));
+
+    }
+
+});
+
+$("cards").addEventListener("dragstart", e => {
+
+    const b = e.target.closest("[data-card]");
+
+    if (b) {
+
+        e.dataTransfer.setData(
+            "text/plain",
+            b.dataset.card
+        );
+
+    }
+
+});
+
+$("drop").addEventListener("dragover", e => {
+
+    e.preventDefault();
+
+    $("drop").classList.add("over");
+
+});
+
+$("drop").addEventListener("dragleave", () => {
+
+    $("drop").classList.remove("over");
+
+});
+
+$("drop").addEventListener("drop", e => {
+
+    e.preventDefault();
+
+    $("drop").classList.remove("over");
+
+    const id = e.dataTransfer.getData("text/plain");
+
+    if (
+        id !== "" &&
+        !selected.includes(Number(id))
+    ) {
+
+        add(Number(id));
+
+    }
+
+});
+
+// ====================================
+// 색상 및 제품명 설정
+// ====================================
+
+$("colors").addEventListener("click", e => {
+
+    const b = e.target.closest("[data-color]");
+
+    if (b) {
+
+        color = b.dataset.color;
+
+        draw();
+
+    }
+
+});
+
+$("brand").addEventListener(
+    "input",
+    updatePackage
+);
+
+$("clear").onclick = () => {
+
+    if (!busy && phase === 0) {
+
+        selected = [];
+
+        draw();
+
+    }
+
+};
+
+// ====================================
+// 제조 공정 버튼
+// ====================================
+
+$("transport").onclick = () =>
+
+    run(
+        "transport",
+        1,
+        "🚚 선택한 카드가 가상 연구실로 이동 중...",
+        "도착 완료! 혼합 모션을 시작하세요."
+    );
+
+$("mix").onclick = () =>
+
+    run(
+        "mixing",
+        2,
+        "⚙️ 색상 입자와 회전 장치가 움직이는 중...",
+        "가상 혼합 모션 완료! 포장 디자인을 확인하세요."
+    );
+
+$("pack").onclick = () =>
+
+    run(
+        "packing",
+        3,
+        "📦 컨베이어에서 가상 제품 이동 중...",
+        "포장 완료! 나만의 제품 이름과 색상을 정하세요."
+    );
+
+// ====================================
+// 최종 완성 제품
+// ====================================
+
+$("finish").onclick = () => {
+
+    if (phase !== 3 || busy) return;
+
+    updatePackage();
+
+    $("finalCards").textContent =
+        "탐구한 성분 역할: " +
+        selected.map(i => cards[i][0]).join(" · ");
+
+    $("final").className =
+        "final visible";
+
+    $("final").scrollIntoView({
+
+        behavior: "smooth",
+
+        block: "nearest"
+
+    });
+
+};
+
+$("reset").onclick = restart;
+
+draw();
+
+</script>
+
+</body>
+</html>
+""", height=940, scrolling=True)
