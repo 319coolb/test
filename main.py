@@ -483,6 +483,114 @@ for name, raw in partial_ingredients.items():
         real_products[name]["ingredients"] = parse_ingredients(raw)
 
 # =====================================
+# 실제 화장품 이미지 데이터베이스
+# =====================================
+
+product_images = {
+
+    "에스트라 아토베리어365 크림":
+        "https://cdn-image.oliveyoung.com/slicedImg/Designbook/24_0719_en/240719_en8_img2ccf5b242-6ff9-4baa-aecc-438ffb81226a.png",
+
+    "에스트라 아토베리어365 로션":
+        "https://image-optimizer-reg.production.sephora-asia.net/images/product_images/1_Product_8809925181724-AESTURA-Atobarrier365-Lotion-90ml_05ef211da470dc3610e7fa937369a4bdfe6a4bb1_1751626780.png",
+
+    "에스트라 아토베리어365 캡슐 토너":
+        "https://luxiface.com/cdn/shop/files/aestura-atobarrier-365-capsule-toner-300ml-7893-1_1800x1800.jpg?v=1781612649",
+
+    "에스트라 아토베리어365 하이드로 수딩크림":
+        "https://cdn11.bigcommerce.com/s-hwo2s3k4l6/images/stencil/1280x1280/products/793/5302/1__76473.1756039947.png?c=2",
+
+    "토리든 다이브인 저분자 히알루론산 세럼":
+        "https://cosmetis.com/media/catalog/product/6/a/6a438236f1965_2_1.png",
+
+    "토리든 다이브인 수딩 크림":
+        "https://skinko-perth.myshopify.com/cdn/shop/files/TORRIDENDiveInLowMolecularHyaluronicAcidSoothingCreamPerthkoreanskincareskinko_4.jpg?v=1721796710&width=1946",
+
+    "라운드랩 1025 독도 토너":
+        "https://img.91app.com/webapi/imagesV3/Original/SalePage/11037139/0/639138452285730000?v=1",
+
+    "라운드랩 자작나무 수분 선크림":
+        "https://img06.weeecdn.com/product/image/673/260/1A150A3969840BBC.png%21c750x0.jpeg",
+
+    "아누아 어성초 77 수분 진정 토너":
+        "https://arbeauty.es/1310-large_default/anua-tonico-facial-heartleaf-77-soothing-toner.jpg",
+
+    "아누아 어성초 80 수분 진정 앰플":
+        "https://kselect-shop.com/cdn/shop/files/Se3a63435c9d9477b84385003a7bc8bceW.jpg?v=1747756454",
+
+    "일리윤 세라마이드 아토 집중크림":
+        "https://static.megamart.com/product/image/1191/11914006/11914006_1_960.jpg",
+
+    "메디힐 티트리 트러블 패드":
+        "https://img06.weeecdn.com/item/image/745/387/296360F06FCDC50.jpeg",
+
+    "라로슈포제 시카플라스트 밤 B5+":
+        "https://s3.ap-southeast-1.amazonaws.com/assets.femaledaily.com/images/post/imgfdn-c83f3682-8422-4679-a865-0a4836352ffd.jpg",
+
+    "세타필 젠틀 스킨 클렌저":
+        "https://image.oliveyoung.co.kr/cfimages/cf-goods/uploads/images/thumbnails/10/0000/0016/A00000016399916ko.jpg?QT=85&SF=webp",
+
+    "닥터지 레드 블레미쉬 클리어 수딩 크림":
+        "https://shop2.daumcdn.net/thumb/R500x500/?fname=http%3A%2F%2Fshop2.daumcdn.net%2Fshophow%2Fp%2FK34635882385.jpg%3Fut%3D20251212055218",
+
+    "닥터지 그린 마일드 업 선 플러스":
+        "https://glowyskinkosova.com/cdn/shop/products/Screenshot2021-07-16at9.37.01PM.png?v=1692808661&width=416",
+
+    "라네즈 크림 스킨":
+        "https://us.laneige.com/cdn/shop/files/CS1.5ADPDP11000x1000copy-100.jpg?v=1710259210&width=1920",
+
+    "이니스프리 그린티 씨드 히알루론산 세럼":
+        "https://vn.innisfree.com/cdn/shop/files/6_133811b4-1622-4bc0-9958-bae889029014.jpg?v=1767087104",
+
+    "코스알엑스 어드밴스드 스네일 96 뮤신 파워 에센스":
+        "https://koreashopabc.com/cdn/shop/files/4012254934.jpg?v=1772283417&width=2000",
+
+    "스킨1004 마다가스카르 센텔라 앰플":
+        "https://peachesandcremeshop.com/cdn/shop/files/Skin1004-01-01-55ML.jpg?v=1752761403&width=720",
+
+    "마녀공장 퓨어 클렌징 오일":
+        "https://bbcream.ru/images/detailed/121/Manyo_Factory_Pure_Cleansing_Oil_32yk-6q.png",
+
+    "바이오더마 센시비오 H2O":
+        "https://lottemartzetta.com/images-v3/932dcbc7-fca8-4d43-bcde-f73d1ce3cc7d/b1eb5870-347b-489c-a09f-8d757f962fad/500x500.jpg",
+
+    "세라비 모이스처라이징 크림":
+        "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/vendor_inventory/images/2019/11/21/9/6/55e228ef-f828-4680-a102-d7508dc0f834.jpg",
+
+    "키엘 울트라 훼이셜 크림":
+        "https://images.ctfassets.net/a2zekjpkox83/6bhXaiCGJ5rWsCLLcP8fi7/34d193c7d40308febf05ab23fa5ce857/3605975028799_Kiehls_UltraFacialCream_125ml_DayCream_FrontPackShot_1500x1500px_Rosehip.png?fm=webp&q=75&w=2560",
+
+    "바닐라코 클린 잇 제로 클렌징 밤 오리지널":
+        "https://www.koreanistas.com/cdn/shop/files/banila-co-clean-it-zero-cleansing-balm-webp_690x690.webp?v=1743686284",
+
+    "달바 화이트 트러플 퍼스트 스프레이 세럼":
+        "https://www.yeppo.fi/cdn/shop/files/100ml.webp?v=1759473526",
+
+    "스킨푸드 캐롯 카로틴 카밍 워터 패드":
+        "https://storage.monocil.jp/item_images/410392ba-fe81-48b8-acb0-e588faeeb86f.jpg"
+}
+
+
+# 제품 이미지 표시 함수
+
+def show_photo(name):
+
+    image_url = product_images.get(name)
+
+    if image_url:
+
+        st.image(
+            image_url,
+            width=150
+        )
+
+        st.caption("제품 참고 이미지")
+
+    else:
+
+        st.caption("🧴 제품 이미지 미등록")
+
+# =====================================
 # 7. 세션 상태
 # =====================================
 
@@ -533,6 +641,7 @@ budgets = [
 
 st.sidebar.title("🌿 COSMETIC LAB")
 
+
 menu = st.sidebar.radio(
     "메뉴 선택",
     [
@@ -541,8 +650,6 @@ menu = st.sidebar.radio(
         "실제 화장품 검색",
         "화장품 분석",
         "성분 검색",
-        "제품 비교",
-        "직접 성분 분석",
         "개인별 주의 성분",
         "환경 영향 분석",
         "관심 제품"
