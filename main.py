@@ -981,9 +981,12 @@ def eco_match(product, preference):
     return False
 
 
+
 def show_product(name, key, targets=None):
 
     product = products[name]
+
+    show_photo(name)
 
     st.subheader(name)
 
@@ -1227,7 +1230,13 @@ def search_results(database, profile, key):
 
         with st.container(border=True):
 
-            col1, col2 = st.columns([3, 1])
+            
+            photo_col, col1, col2 = st.columns([1, 3, 1])
+
+            with photo_col:
+
+                show_photo(name)
+
 
             with col1:
 
