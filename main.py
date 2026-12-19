@@ -12,29 +12,83 @@ st.set_page_config(
     layout="wide"
 )
 
+
 st.markdown("""
 <style>
+/* 전체 배경 */
 .stApp {
-    background-color: #f4faf6;
-    color: #263b32;
+    background-color: #f4faf6 !important;
 }
-h1, h2, h3 {
-    color: #34785b;
+
+/* 일반 글씨 */
+.stApp p,
+.stApp label,
+.stApp span,
+.stApp li,
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4 {
+    color: #263b32 !important;
 }
-.stButton > button {
-    background-color: #4c9875;
-    color: white;
+
+/* 제목 */
+.stApp h1,
+.stApp h2,
+.stApp h3 {
+    color: #34785b !important;
+}
+
+/* 사이드바 */
+[data-testid="stSidebar"] {
+    background-color: #e3f1e8 !important;
+}
+
+/* 입력창 */
+.stApp input,
+.stApp textarea {
+    background-color: #ffffff !important;
+    color: #263b32 !important;
+}
+
+/* 선택창 */
+[data-baseweb="select"] > div {
+    background-color: #ffffff !important;
+    color: #263b32 !important;
+}
+
+/* 버튼 */
+.stButton > button,
+.stFormSubmitButton > button {
+    background-color: #4c9875 !important;
     border-radius: 12px;
     border: none;
-    padding: 10px 20px;
 }
-[data-testid="stSidebar"] {
-    background-color: #e3f1e8;
+
+.stButton > button p,
+.stFormSubmitButton > button p {
+    color: #ffffff !important;
 }
+
+/* 수치 표시 카드 */
 [data-testid="stMetric"] {
-    background-color: #e5f3e9;
+    background-color: #e5f3e9 !important;
     padding: 15px;
     border-radius: 12px;
+}
+
+[data-testid="stMetricValue"] {
+    color: #263b32 !important;
+}
+
+/* 펼치기 메뉴 */
+[data-testid="stExpander"] {
+    background-color: #ffffff !important;
+}
+
+/* 상단 메뉴 */
+[data-testid="stHeader"] {
+    background-color: #f4faf6 !important;
 }
 </style>
 """, unsafe_allow_html=True)
