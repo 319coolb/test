@@ -1,129 +1,248 @@
 
 import streamlit as st
+import pandas as pd
 
-# 1. 웹페이지 기본 설정
 st.set_page_config(
-    page_title="MBTI 직업 추천",
-    page_icon="🎯",
-    layout="centered"
+    page_title="COSMETIC LAB",
+    page_icon="🧴",
+    layout="wide"
 )
 
-# 2. MBTI별 추천 직업 데이터
-career_data = {
-    "INTJ": [
-        ("데이터 과학자", "논리적 사고와 데이터 분석 능력"),
-        ("소프트웨어 개발자", "체계적인 문제 해결 능력"),
-        ("전략 기획자", "장기적인 계획 수립 능력")
+st.markdown("""
+<style>
+.stApp {
+    background-color: #fff5f8;
+    color: #333333;
+}
+h1, h2, h3 {
+    color: #b84b79;
+}
+.stButton > button {
+    background-color: #e58eae;
+    color: white;
+    border-radius: 12px;
+    border: none;
+}
+</style>
+""", unsafe_allow_html=True)
+
+# 성분 데이터베이스
+ingredients = {
+    "글리세린": ("보습", "피부의 수분 유지에 도움"),
+    "히알루론산": ("보습", "수분을 끌어당겨 피부 보습에 도움"),
+    "세라마이드": ("장벽 보호", "피부 장벽 유지에 도움"),
+    "판테놀": ("진정", "피부 진정 및 보습에 도움"),
+    "나이아신아마이드": ("미백", "피부 색소 침착 완화에 도움"),
+    "병풀추출물": ("진정", "피부 진정에 도움"),
+    "마데카소사이드": ("진정", "민감해진 피부 진정에 도움"),
+    "알란토인": ("진정", "피부 보호 및 진정에 도움"),
+    "살리실산": ("각질 관리", "각질 관리에 도움. 자극 가능성 있음"),
+    "스쿠알란": ("보습", "피부 수분 손실 방지에 도움"),
+    "베타인": ("보습", "피부 수분 유지에 도움"),
+    "향료": ("향 부여", "민감한 피부에서 자극 가능성 있음"),
+    "에탄올": ("용매", "일부 피부에서 건조함이나 자극 가능성 있음"),
+    "토코페롤": ("항산화", "산화로부터 피부를 보호하는 데 도움")
+}
+
+# 가상 화장품 데이터베이스
+products = {
+    "히알루론 수분 크림": [
+        "히알루론산", "글리세린", "세라마이드", "스쿠알란"
     ],
-    "INTP": [
-        ("인공지능 연구원", "논리적이고 탐구적인 사고"),
-        ("프로그래머", "복잡한 문제 해결 능력"),
-        ("수학자", "추상적 사고와 분석 능력")
+    "시카 진정 세럼": [
+        "병풀추출물", "마데카소사이드", "판테놀", "알란토인"
     ],
-    "ENTJ": [
-        ("경영 컨설턴트", "전략적 사고"),
-        ("기업 경영자", "리더십과 추진력"),
-        ("프로젝트 관리자", "목표 달성과 조직 관리")
+    "브라이트닝 앰플": [
+        "나이아신아마이드", "글리세린", "토코페롤"
     ],
-    "ENTP": [
-        ("창업가", "창의적인 아이디어"),
-        ("마케팅 기획자", "새로운 관점과 기획력"),
-        ("변호사", "논리적인 토론 능력")
+    "약산성 보습 토너": [
+        "베타인", "글리세린", "판테놀"
     ],
-    "INFJ": [
-        ("심리 상담사", "공감과 통찰력"),
-        ("교사", "타인의 성장 지원"),
-        ("작가", "깊이 있는 사고와 표현력")
+    "각질 케어 토너": [
+        "살리실산", "글리세린", "에탄올"
     ],
-    "INFP": [
-        ("작가", "상상력과 표현력"),
-        ("디자이너", "창의적인 감각"),
-        ("상담사", "타인에 대한 이해와 공감")
+    "세라마이드 장벽 크림": [
+        "세라마이드", "판테놀", "스쿠알란", "글리세린"
     ],
-    "ENFJ": [
-        ("교사", "소통과 지도 능력"),
-        ("인사 전문가", "사람에 대한 이해"),
-        ("교육 기획자", "협력과 성장 지원")
+    "데일리 모이스처 로션": [
+        "글리세린", "베타인", "향료", "토코페롤"
     ],
-    "ENFP": [
-        ("광고 기획자", "풍부한 아이디어"),
-        ("콘텐츠 크리에이터", "창의성과 표현력"),
-        ("기자", "호기심과 소통 능력")
-    ],
-    "ISTJ": [
-        ("회계사", "정확성과 책임감"),
-        ("공무원", "체계적인 업무 처리"),
-        ("품질 관리 전문가", "꼼꼼한 분석 능력")
-    ],
-    "ISFJ": [
-        ("간호사", "배려와 책임감"),
-        ("사회복지사", "타인을 돕는 태도"),
-        ("사서", "체계적인 자료 관리")
-    ],
-    "ESTJ": [
-        ("경영 관리자", "조직 관리 능력"),
-        ("경찰관", "책임감과 판단력"),
-        ("재무 관리자", "체계적인 계획 능력")
-    ],
-    "ESFJ": [
-        ("간호사", "협력과 배려"),
-        ("호텔리어", "고객과의 소통"),
-        ("초등학교 교사", "친화력과 지도 능력")
-    ],
-    "ISTP": [
-        ("기계 엔지니어", "실용적인 문제 해결"),
-        ("자동차 정비사", "기계에 대한 이해"),
-        ("정보보안 전문가", "기술적 분석 능력")
-    ],
-    "ISFP": [
-        ("그래픽 디자이너", "미적 감각"),
-        ("사진작가", "관찰력과 표현력"),
-        ("플로리스트", "창의적인 감각")
-    ],
-    "ESTP": [
-        ("영업 전문가", "빠른 판단과 소통"),
-        ("스포츠 지도자", "활동성과 실행력"),
-        ("소방관", "상황 대응 능력")
-    ],
-    "ESFP": [
-        ("배우", "표현력과 친화력"),
-        ("행사 기획자", "활동성과 소통 능력"),
-        ("방송 진행자", "자연스러운 표현력")
+    "수분 진정 앰플": [
+        "히알루론산", "병풀추출물", "알란토인"
     ]
 }
 
-# 3. 웹앱 제목과 설명
-st.title("🎯 MBTI 맞춤 직업 추천")
-st.write("나의 MBTI 유형에 어울리는 직업을 찾아보세요!")
+st.title("🧴 COSMETIC LAB")
+st.write("내가 사용하는 화장품에는 어떤 성분이 들어 있을까?")
+st.caption("화장품 성분을 쉽고 정확하게 이해하는 성분 탐구 플랫폼")
 
-# 4. MBTI 선택 상자
-mbti = st.selectbox(
-    "나의 MBTI 유형을 선택하세요.",
-    list(career_data.keys()),
-    index=None,
-    placeholder="MBTI를 선택하세요"
+menu = st.sidebar.radio(
+    "메뉴 선택",
+    ["화장품 분석", "성분 검색", "제품 비교", "직접 성분 분석"]
 )
 
-# 5. 직업 추천 버튼
-if st.button("직업 추천받기", type="primary"):
+st.sidebar.info(
+    "현재 등록된 제품은 프로그램 시연을 위한 가상 제품입니다."
+)
 
-    if mbti is None:
-        st.warning("MBTI 유형을 먼저 선택해주세요.")
+def analyze(product_ingredients):
+    rows = []
 
+    for name in product_ingredients:
+        category, description = ingredients.get(
+            name, ("정보 없음", "등록되지 않은 성분입니다.")
+        )
+        rows.append({
+            "성분명": name,
+            "주요 기능": category,
+            "성분 설명": description
+        })
+
+    st.dataframe(
+        pd.DataFrame(rows),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    caution = [
+        x for x in product_ingredients
+        if x in ["향료", "에탄올", "살리실산"]
+    ]
+
+    if caution:
+        st.warning(
+            "개인에 따라 자극이 발생할 수 있는 성분: "
+            + ", ".join(caution)
+        )
     else:
-        st.success(f"{mbti} 유형의 추천 직업입니다!")
-        st.subheader("🏆 추천 직업 TOP 3")
+        st.info("등록된 주요 주의 성분은 확인되지 않았습니다.")
 
-        # 추천 직업과 추천 이유 출력
-        for i, (job, reason) in enumerate(
-            career_data[mbti], start=1
-        ):
-            with st.container(border=True):
-                st.markdown(f"### {i}. {job}")
-                st.write(f"💡 추천 이유: {reason}")
+    st.caption(
+        "실제 피부 반응은 성분의 농도, 배합 및 개인차에 따라 달라집니다."
+    )
 
-# 6. 안내 문구
+# 1. 화장품 분석
+if menu == "화장품 분석":
+
+    st.header("🔬 화장품 성분 분석")
+
+    product = st.selectbox(
+        "분석할 화장품을 선택하세요.",
+        list(products.keys())
+    )
+
+    if st.button("성분 분석 시작"):
+        selected = products[product]
+
+        st.subheader(product)
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("등록 성분", len(selected))
+        col2.metric(
+            "보습 성분",
+            sum(ingredients[x][0] == "보습" for x in selected)
+        )
+        col3.metric(
+            "진정 성분",
+            sum(ingredients[x][0] == "진정" for x in selected)
+        )
+
+        analyze(selected)
+
+# 2. 성분 검색
+elif menu == "성분 검색":
+
+    st.header("🔎 화장품 성분 사전")
+
+    keyword = st.text_input("궁금한 성분명을 입력하세요.")
+
+    if keyword:
+        results = [
+            name for name in ingredients
+            if keyword.lower() in name.lower()
+        ]
+
+        if results:
+            for name in results:
+                category, description = ingredients[name]
+
+                with st.expander(name, expanded=True):
+                    st.write("주요 기능:", category)
+                    st.write("성분 설명:", description)
+        else:
+            st.warning("등록되지 않은 성분입니다.")
+    else:
+        analyze(list(ingredients.keys()))
+
+# 3. 제품 비교
+elif menu == "제품 비교":
+
+    st.header("⚖️ 화장품 비교 분석")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        product1 = st.selectbox(
+            "첫 번째 제품", list(products.keys())
+        )
+
+    with col2:
+        product2 = st.selectbox(
+            "두 번째 제품", list(products.keys()), index=1
+        )
+
+    if st.button("제품 비교하기"):
+
+        set1 = set(products[product1])
+        set2 = set(products[product2])
+
+        st.subheader("공통 성분")
+        st.write(", ".join(sorted(set1 & set2)) or "없음")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.subheader(product1)
+            st.write("차별 성분")
+            st.write(", ".join(sorted(set1 - set2)) or "없음")
+            analyze(products[product1])
+
+        with col2:
+            st.subheader(product2)
+            st.write("차별 성분")
+            st.write(", ".join(sorted(set2 - set1)) or "없음")
+            analyze(products[product2])
+
+# 4. 직접 성분 분석
+elif menu == "직접 성분 분석":
+
+    st.header("📝 나만의 화장품 성분 분석")
+
+    product_name = st.text_input("화장품 이름")
+
+    raw = st.text_area(
+        "화장품 전성분을 쉼표로 구분하여 입력하세요.",
+        placeholder="글리세린, 판테놀, 세라마이드",
+        height=150
+    )
+
+    if st.button("입력한 성분 분석하기"):
+
+        selected = [
+            x.strip()
+            for x in raw.replace("\n", ",").split(",")
+            if x.strip()
+        ]
+
+        if selected:
+            st.subheader(product_name or "사용자 등록 화장품")
+            analyze(selected)
+        else:
+            st.warning("성분을 입력해주세요.")
+
 st.divider()
 st.caption(
-    "MBTI 직업 추천 결과는 진로 탐색을 위한 참고 자료입니다."
+    "COSMETIC LAB | 화장품 성분 탐구 프로젝트 "
+    "| 교육 및 정보 제공 목적"
 )
