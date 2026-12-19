@@ -392,11 +392,10 @@ button:disabled {
 }
 
 .package.compact {
-    height: 37px;
+    height: 85px;
     width: 85px;
-    border-radius: 50% 50% 22% 22%;
+    border-radius: 50%;
 }
-
 .package.compact:before {
     display: none;
 }
@@ -880,7 +879,7 @@ const products = [
 
     ["선크림", "☀️", "tube"],
 
-    ["쿠션", "💄", "compact"],
+    ["쿠션", "🟤", "compact"],
 
     ["토너", "💧", "bottle"],
 
